@@ -1,0 +1,5 @@
+0 Plastikmüll
+1 Papiermüll
+2 Restmüll
+3 Biomüll
+4 Dosen+Glas
