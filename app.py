@@ -32,7 +32,7 @@ IMAGE_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 
 # ==================================================
-# 2. DESIGN
+# 2. DESIGN UND FARBEN
 # ==================================================
 
 st.markdown("""
@@ -40,30 +40,44 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Patrick+Hand:wght@400;700&display=swap');
 
 :root {
-    --black: #171717;
-    --green: #668b62;
-    --light-green: #e8efe5;
-    --white: #ffffff;
-    --grey: #777777;
+    --black: #9B2421;
+    --red: #9B2421;
+    --green: #9B2421;
+    --light-green: #F5E9E3;
+    --white: #FFFBF1;
+    --grey: #9B2421;
 }
 
+/* GRUNDHINTERGRUND */
+
 html, body, [data-testid="stAppViewContainer"] {
-    background: var(--white);
-    color: var(--black);
+    background: #FFFBF1 !important;
+    color: #9B2421 !important;
     font-family: 'DM Sans', sans-serif;
 }
 
 [data-testid="stHeader"] {
-    background: var(--white);
+    background: #FFFBF1 !important;
 }
 
 [data-testid="stSidebar"] {
-    display: none;
+    background: #FFFBF1 !important;
 }
 
 .block-container {
     max-width: 760px;
     padding: 2rem 1.5rem 2rem 1.5rem;
+    background: #FFFBF1;
+}
+
+/* TEXTFARBEN */
+
+p, label, span, li, div {
+    color: #9B2421;
+}
+
+h1, h2, h3, h4 {
+    color: #9B2421;
 }
 
 #MainMenu, footer {
@@ -77,7 +91,7 @@ html, body, [data-testid="stAppViewContainer"] {
     align-items: center;
     justify-content: center;
     position: relative;
-    border-bottom: 1.5px solid var(--black);
+    border-bottom: 1.5px solid #9B2421;
     padding: 0.3rem 0 1.1rem 0;
     margin-bottom: 2rem;
 }
@@ -89,6 +103,7 @@ html, body, [data-testid="stAppViewContainer"] {
     font-weight: 700;
     letter-spacing: 1px;
     text-align: center;
+    color: #9B2421;
 }
 
 .profile-symbol {
@@ -98,12 +113,13 @@ html, body, [data-testid="stAppViewContainer"] {
     transform: translateY(-50%);
     width: 38px;
     height: 38px;
-    border: 1.5px solid var(--black);
+    border: 1.5px solid #9B2421;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 21px;
+    color: #9B2421;
 }
 
 /* ÜBERSCHRIFTEN */
@@ -116,12 +132,14 @@ html, body, [data-testid="stAppViewContainer"] {
     margin-top: 2rem;
     margin-bottom: 1rem;
     text-transform: uppercase;
+    color: #9B2421;
 }
 
 .page-intro {
     font-size: 0.95rem;
     line-height: 1.6;
     margin-bottom: 1.2rem;
+    color: #9B2421;
 }
 
 /* BUTTONS */
@@ -129,10 +147,10 @@ html, body, [data-testid="stAppViewContainer"] {
 div.stButton > button {
     width: 100%;
     min-height: 64px;
-    border: 1.5px solid var(--black);
+    border: 1.5px solid #9B2421;
     border-radius: 0;
-    background: var(--white);
-    color: var(--black);
+    background: #FFFBF1;
+    color: #9B2421;
     font-family: 'DM Sans', sans-serif;
     font-size: 0.95rem;
     font-weight: 700;
@@ -141,15 +159,15 @@ div.stButton > button {
 }
 
 div.stButton > button:hover {
-    background: var(--light-green);
-    border: 1.5px solid var(--black);
-    color: var(--black);
+    background: #F5E9E3;
+    border: 1.5px solid #9B2421;
+    color: #9B2421;
 }
 
 div.stButton > button:focus {
     box-shadow: none;
     outline: none;
-    color: var(--black);
+    color: #9B2421;
 }
 
 /* EINGABEN */
@@ -157,12 +175,16 @@ div.stButton > button:focus {
 div[data-baseweb="input"] input,
 div[data-baseweb="textarea"] textarea {
     border-radius: 0 !important;
+    background: #FFFBF1 !important;
+    color: #9B2421 !important;
+    border-color: #9B2421 !important;
 }
 
 div[data-testid="stFileUploader"] {
-    border: 1.5px dashed var(--black);
+    border: 1.5px dashed #9B2421;
     border-radius: 0;
     padding: 1rem;
+    background: #FFFBF1;
 }
 
 div[data-testid="stCameraInput"] {
@@ -172,7 +194,7 @@ div[data-testid="stCameraInput"] {
 /* BILDER */
 
 [data-testid="stImage"] img {
-    border: 1px solid var(--black);
+    border: 1px solid #9B2421;
     object-fit: cover;
 }
 
@@ -182,10 +204,11 @@ div[data-testid="stCameraInput"] {
     font-size: 0.83rem;
     font-weight: 700;
     margin-top: 0.3rem;
+    color: #9B2421;
 }
 
 .tile-date {
-    color: var(--grey);
+    color: #9B2421;
     font-size: 0.72rem;
     margin-top: 0.1rem;
 }
@@ -193,10 +216,12 @@ div[data-testid="stCameraInput"] {
 /* DETAILINFORMATIONEN */
 
 .info-row {
-    border: 1px solid var(--black);
+    border: 1px solid #9B2421;
     padding: 0.8rem;
     margin-bottom: -1px;
     overflow-wrap: anywhere;
+    background: #FFFBF1;
+    color: #9B2421;
 }
 
 .info-label {
@@ -205,17 +230,21 @@ div[data-testid="stCameraInput"] {
     letter-spacing: 0.8px;
     text-transform: uppercase;
     margin-bottom: 0.3rem;
+    color: #9B2421;
 }
 
 .info-value {
     font-size: 0.9rem;
     line-height: 1.45;
+    color: #9B2421;
 }
 
+/* ERFOLGSMELDUNG */
+
 .success-row {
-    background: var(--light-green);
-    border: 1.5px solid var(--green);
-    color: #355332;
+    background: #F5E9E3;
+    border: 1.5px solid #9B2421;
+    color: #9B2421;
     padding: 1rem;
     text-align: center;
     font-weight: 700;
@@ -226,7 +255,7 @@ div[data-testid="stCameraInput"] {
 /* FUSSBEREICH */
 
 .app-footer {
-    border-top: 1.5px solid var(--black);
+    border-top: 1.5px solid #9B2421;
     margin-top: 3rem;
     padding-top: 1.3rem;
     display: flex;
@@ -235,7 +264,7 @@ div[data-testid="stCameraInput"] {
 }
 
 .tu-es {
-    color: #b63832;
+    color: #9B2421;
     font-family: 'Patrick Hand', cursive;
     font-size: 1.7rem;
     font-weight: 700;
@@ -247,22 +276,34 @@ div[data-testid="stCameraInput"] {
     letter-spacing: 1px;
     font-weight: 700;
     text-align: center;
+    color: #9B2421;
 }
 
 .compass {
     font-size: 2rem;
+    color: #9B2421;
 }
 
 .small-note {
     font-size: 0.78rem;
-    color: var(--grey);
+    color: #9B2421;
 }
 
 hr {
     border: none;
-    border-top: 1px solid var(--black);
+    border-top: 1px solid #9B2421;
     margin: 1.5rem 0;
 }
+
+/* AUSWAHLFELDER */
+
+div[data-baseweb="select"] > div {
+    background: #FFFBF1;
+    border-color: #9B2421;
+    border-radius: 0;
+    color: #9B2421;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -273,6 +314,7 @@ hr {
 
 @st.cache_resource
 def load_model():
+
     if not MODEL_PATH.exists():
         return None, None, "Die Datei model/keras_model.h5 fehlt."
 
@@ -288,15 +330,13 @@ def load_model():
         loaded_labels = []
 
         with open(LABELS_PATH, "r", encoding="utf-8") as file:
+
             for line in file:
                 line = line.strip()
 
                 if not line:
                     continue
 
-                # Teachable Machine schreibt Labels oft als:
-                # 0 Plastikmüll
-                # 1 Papiermüll
                 parts = line.split(maxsplit=1)
 
                 if len(parts) == 2 and parts[0].isdigit():
@@ -318,6 +358,7 @@ model, labels, model_error = load_model()
 # ==================================================
 
 def load_history():
+
     if not HISTORY_FILE.exists():
         return []
 
@@ -332,7 +373,9 @@ def load_history():
 
 
 def save_history():
+
     with open(HISTORY_FILE, "w", encoding="utf-8") as file:
+
         json.dump(
             st.session_state.history,
             file,
@@ -355,30 +398,31 @@ if "detail_return_page" not in st.session_state:
 
 
 # ==================================================
-# 5. ERKENNUNG UND ENTSORGUNGSHINWEISE
+# 5. ENTSORGUNGSHINWEISE
 # ==================================================
 
 def get_disposal_hint(category):
+
     hints = {
-        "Plastikmüll": (
-            "Verpackungen aus Kunststoff gehören in der Regel "
-            "in die Gelbe Tonne oder den Gelben Sack."
-        ),
-        "Papiermüll": (
-            "Papier und Pappe gehören in die Papiertonne. "
-            "Stark verschmutztes Papier gehört nicht hinein."
-        ),
-        "Restmüll": (
-            "Gegenstände, die nicht recycelt werden können, "
-            "gehören in die Restmülltonne."
-        ),
-        "Biomüll": (
-            "Geeignete Küchen- und Gartenabfälle gehören in die Biotonne."
-        ),
-        "Dosen+Glas": (
-            "Dosen und Glas bitte getrennt nach den örtlichen "
-            "Entsorgungsvorgaben entsorgen."
-        )
+
+        "Plastikmüll":
+        "Verpackungen aus Kunststoff gehören in der Regel "
+        "in die Gelbe Tonne oder den Gelben Sack.",
+
+        "Papiermüll":
+        "Papier und Pappe gehören in die Papiertonne. "
+        "Stark verschmutztes Papier gehört nicht hinein.",
+
+        "Restmüll":
+        "Gegenstände, die nicht recycelt werden können, "
+        "gehören in die Restmülltonne.",
+
+        "Biomüll":
+        "Geeignete Küchen- und Gartenabfälle gehören in die Biotonne.",
+
+        "Dosen+Glas":
+        "Dosen und Glas bitte getrennt nach den örtlichen "
+        "Entsorgungsvorgaben entsorgen."
     }
 
     return hints.get(
@@ -387,7 +431,12 @@ def get_disposal_hint(category):
     )
 
 
+# ==================================================
+# 6. BILDERKENNUNG
+# ==================================================
+
 def predict_image(image):
+
     if model is None:
         raise RuntimeError(
             model_error or "Das Modell konnte nicht geladen werden."
@@ -413,18 +462,25 @@ def predict_image(image):
     return category, confidence
 
 
+# ==================================================
+# 7. ERKENNUNG SPEICHERN
+# ==================================================
+
 def save_recognition(uploaded_file):
+
     image = Image.open(uploaded_file).convert("RGB")
 
     category, confidence = predict_image(image)
 
     item_id = str(uuid.uuid4())
+
     image_filename = f"{item_id}.jpg"
     image_path = IMAGE_DIR / image_filename
 
     image.save(image_path, format="JPEG", quality=90)
 
     item = {
+
         "id": item_id,
         "filename": uploaded_file.name,
         "image": image_filename,
@@ -434,34 +490,40 @@ def save_recognition(uploaded_file):
         "time": datetime.now().strftime("%H:%M"),
         "notes": "",
         "disposal": get_disposal_hint(category)
+
     }
 
     st.session_state.history.insert(0, item)
+
     save_history()
 
     return item
 
 
 # ==================================================
-# 6. NAVIGATION
+# 8. NAVIGATION
 # ==================================================
 
 def navigate(page):
+
     st.session_state.page = page
     st.rerun()
 
 
 def open_detail(item_id, return_page):
+
     st.session_state.selected_item_id = item_id
     st.session_state.detail_return_page = return_page
+
     navigate("detail")
 
 
 # ==================================================
-# 7. KOPF- UND FUSSBEREICH
+# 9. KOPF- UND FUSSBEREICH
 # ==================================================
 
 def show_header():
+
     st.markdown("""
     <div class="app-header">
         <div class="app-name">FOR OUR FUTURE</div>
@@ -471,18 +533,28 @@ def show_header():
 
 
 def show_footer():
+
     st.markdown("""
     <div class="app-footer">
-        <div class="tu-es">TU<br>ES</div>
+
+        <div class="tu-es">
+            TU<br>ES
+        </div>
+
         <div class="school-name">
             KATHARINEUM<br>ZU LÜBECK
         </div>
-        <div class="compass">✥</div>
+
+        <div class="compass">
+            ✥
+        </div>
+
     </div>
     """, unsafe_allow_html=True)
 
 
 def show_section_title(title):
+
     safe_title = html.escape(title)
 
     st.markdown(
@@ -492,6 +564,7 @@ def show_section_title(title):
 
 
 def show_info_row(label, value):
+
     safe_label = html.escape(str(label))
     safe_value = html.escape(str(value))
 
@@ -507,16 +580,23 @@ def show_info_row(label, value):
 
 
 # ==================================================
-# 8. STARTSEITE
+# 10. STARTSEITE
 # ==================================================
 
 def home_page():
+
     show_header()
 
-    if st.button("▧   FOTO HOCHLADEN", key="home_upload"):
+    if st.button(
+        "▧   FOTO HOCHLADEN",
+        key="home_upload"
+    ):
         navigate("upload")
 
-    if st.button("⌕   MÜLLART SUCHEN", key="home_search"):
+    if st.button(
+        "⌕   MÜLLART SUCHEN",
+        key="home_search"
+    ):
         navigate("search")
 
     show_section_title("LETZTE ERKENNUNGEN")
@@ -524,19 +604,26 @@ def home_page():
     recent_items = st.session_state.history[:6]
 
     if not recent_items:
+
         st.markdown(
-            '<p class="small-note">Hier erscheinen deine zuletzt '
-            'erkannten Gegenstände.</p>',
+            '<p class="small-note">'
+            'Hier erscheinen deine zuletzt erkannten Gegenstände.'
+            '</p>',
             unsafe_allow_html=True
         )
+
     else:
+
         columns = st.columns(3)
 
         for index, item in enumerate(recent_items):
+
             with columns[index % 3]:
+
                 image_path = IMAGE_DIR / item["image"]
 
                 if image_path.exists():
+
                     st.image(
                         str(image_path),
                         use_container_width=True
@@ -558,16 +645,18 @@ def home_page():
                     "ANSEHEN",
                     key=f"home_detail_{item['id']}"
                 ):
+
                     open_detail(item["id"], "home")
 
     show_footer()
 
 
 # ==================================================
-# 9. FOTO HOCHLADEN UND KAMERA
+# 11. FOTO HOCHLADEN
 # ==================================================
 
 def upload_page():
+
     show_header()
 
     if st.button("←  ZURÜCK", key="upload_back"):
@@ -600,24 +689,34 @@ def upload_page():
         files_to_process.extend(uploaded_files)
 
     if files_to_process:
-        st.write(f"{len(files_to_process)} Bild(er) ausgewählt.")
+
+        st.write(
+            f"{len(files_to_process)} Bild(er) ausgewählt."
+        )
 
         if st.button(
             "MÜLLART ERKENNEN",
             key="recognize_button"
         ):
+
             if model is None:
+
                 st.error(
                     model_error or "Das Modell ist nicht verfügbar."
                 )
+
             else:
+
                 successful = 0
 
                 for uploaded_file in files_to_process:
+
                     try:
+
                         with st.spinner(
                             f"{uploaded_file.name} wird analysiert ..."
                         ):
+
                             item = save_recognition(uploaded_file)
 
                         st.success(
@@ -629,11 +728,13 @@ def upload_page():
                         successful += 1
 
                     except Exception as error:
+
                         st.error(
                             f"Fehler bei {uploaded_file.name}: {error}"
                         )
 
                 if successful:
+
                     st.info(
                         f"{successful} Erkennung(en) wurden gespeichert."
                     )
@@ -642,10 +743,11 @@ def upload_page():
 
 
 # ==================================================
-# 10. SUCHSEITE
+# 12. SUCHSEITE
 # ==================================================
 
 def search_page():
+
     show_header()
 
     if st.button("←  ZURÜCK", key="search_back"):
@@ -661,15 +763,19 @@ def search_page():
     query = search_term.strip().casefold()
 
     if query:
+
         show_section_title(
             f"ERGEBNISSE FÜR „{search_term.upper()}“"
         )
+
     else:
+
         show_section_title("ALLE ERKENNUNGEN")
 
     results = []
 
     for item in st.session_state.history:
+
         category = item.get("category", "").casefold()
         filename = item.get("filename", "").casefold()
 
@@ -677,15 +783,21 @@ def search_page():
             results.append(item)
 
     if not results:
+
         st.info("Keine passenden Erkennungen gefunden.")
+
     else:
+
         columns = st.columns(3)
 
         for index, item in enumerate(results):
+
             with columns[index % 3]:
+
                 image_path = IMAGE_DIR / item["image"]
 
                 if image_path.exists():
+
                     st.image(
                         str(image_path),
                         use_container_width=True
@@ -707,16 +819,18 @@ def search_page():
                     "ANSEHEN",
                     key=f"search_detail_{item['id']}"
                 ):
+
                     open_detail(item["id"], "search")
 
     show_footer()
 
 
 # ==================================================
-# 11. DETAILANSICHT
+# 13. DETAILANSICHT
 # ==================================================
 
 def detail_page():
+
     show_header()
 
     return_page = st.session_state.detail_return_page
@@ -733,6 +847,7 @@ def detail_page():
     )
 
     if item is None:
+
         st.warning("Diese Erkennung wurde nicht gefunden.")
 
         if st.button("ZUR STARTSEITE", key="missing_home"):
@@ -746,6 +861,7 @@ def detail_page():
     image_path = IMAGE_DIR / item["image"]
 
     if image_path.exists():
+
         st.image(
             str(image_path),
             use_container_width=True
@@ -767,9 +883,11 @@ def detail_page():
     )
 
     st.markdown(
-        '<div class="info-row">'
-        '<div class="info-label">NOTIZEN</div>'
-        '</div>',
+        """
+        <div class="info-row">
+            <div class="info-label">NOTIZEN</div>
+        </div>
+        """,
         unsafe_allow_html=True
     )
 
@@ -787,8 +905,11 @@ def detail_page():
     )
 
     if st.button("NOTIZ SPEICHERN", key="save_note"):
+
         item["notes"] = new_notes
+
         save_history()
+
         st.success("Deine Notiz wurde gespeichert.")
 
     st.markdown(
@@ -809,23 +930,29 @@ def detail_page():
 
 
 # ==================================================
-# 12. APP AUSFÜHREN
+# 14. APP AUSFÜHREN
 # ==================================================
 
 if model_error:
+
     st.error(
         "Das Erkennungsmodell konnte nicht geladen werden. "
         + model_error
     )
 
+
 if st.session_state.page == "home":
+
     home_page()
 
 elif st.session_state.page == "upload":
+
     upload_page()
 
 elif st.session_state.page == "search":
+
     search_page()
 
 elif st.session_state.page == "detail":
+
     detail_page()
