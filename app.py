@@ -21,12 +21,18 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).parent
+
 MODEL_DIR = BASE_DIR / "model"
+ASSET_DIR = BASE_DIR / "assets"
 IMAGE_DIR = BASE_DIR / "history_images"
 HISTORY_FILE = BASE_DIR / "history.json"
 
 MODEL_PATH = MODEL_DIR / "keras_model.h5"
 LABELS_PATH = MODEL_DIR / "labels.txt"
+
+# Grafiken
+TU_ES_LOGO_PATH = ASSET_DIR / "tu_es_logo.jpeg"
+MUELLTONNE_PATH = ASSET_DIR / "muelltonne.jpeg"
 
 IMAGE_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
@@ -40,15 +46,10 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Patrick+Hand:wght@400;700&display=swap');
 
 :root {
-    --black: #9B2421;
     --red: #9B2421;
-    --green: #9B2421;
-    --light-green: #F5E9E3;
-    --white: #FFFBF1;
-    --grey: #9B2421;
+    --light: #F5E9E3;
+    --background: #FFFBF1;
 }
-
-/* GRUNDHINTERGRUND */
 
 html, body, [data-testid="stAppViewContainer"] {
     background: #FFFBF1 !important;
@@ -56,21 +57,16 @@ html, body, [data-testid="stAppViewContainer"] {
     font-family: 'DM Sans', sans-serif;
 }
 
-[data-testid="stHeader"] {
-    background: #FFFBF1 !important;
-}
-
+[data-testid="stHeader"],
 [data-testid="stSidebar"] {
     background: #FFFBF1 !important;
 }
 
 .block-container {
     max-width: 760px;
-    padding: 2rem 1.5rem 2rem 1.5rem;
+    padding: 2rem 1.5rem;
     background: #FFFBF1;
 }
-
-/* TEXTFARBEN */
 
 p, label, span, li, div {
     color: #9B2421;
@@ -84,7 +80,7 @@ h1, h2, h3, h4 {
     visibility: hidden;
 }
 
-/* KOPFBEREICH */
+/* HEADER */
 
 .app-header {
     display: flex;
@@ -119,7 +115,6 @@ h1, h2, h3, h4 {
     align-items: center;
     justify-content: center;
     font-size: 21px;
-    color: #9B2421;
 }
 
 /* ÜBERSCHRIFTEN */
@@ -139,7 +134,6 @@ h1, h2, h3, h4 {
     font-size: 0.95rem;
     line-height: 1.6;
     margin-bottom: 1.2rem;
-    color: #9B2421;
 }
 
 /* BUTTONS */
@@ -155,7 +149,6 @@ div.stButton > button {
     font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: 1px;
-    transition: background 0.2s ease;
 }
 
 div.stButton > button:hover {
@@ -187,10 +180,6 @@ div[data-testid="stFileUploader"] {
     background: #FFFBF1;
 }
 
-div[data-testid="stCameraInput"] {
-    border-radius: 0;
-}
-
 /* BILDER */
 
 [data-testid="stImage"] img {
@@ -198,17 +187,13 @@ div[data-testid="stCameraInput"] {
     object-fit: cover;
 }
 
-/* BILDERKACHELN */
-
 .tile-caption {
     font-size: 0.83rem;
     font-weight: 700;
     margin-top: 0.3rem;
-    color: #9B2421;
 }
 
 .tile-date {
-    color: #9B2421;
     font-size: 0.72rem;
     margin-top: 0.1rem;
 }
@@ -221,7 +206,6 @@ div[data-testid="stCameraInput"] {
     margin-bottom: -1px;
     overflow-wrap: anywhere;
     background: #FFFBF1;
-    color: #9B2421;
 }
 
 .info-label {
@@ -230,13 +214,11 @@ div[data-testid="stCameraInput"] {
     letter-spacing: 0.8px;
     text-transform: uppercase;
     margin-bottom: 0.3rem;
-    color: #9B2421;
 }
 
 .info-value {
     font-size: 0.9rem;
     line-height: 1.45;
-    color: #9B2421;
 }
 
 /* ERFOLGSMELDUNG */
@@ -244,7 +226,6 @@ div[data-testid="stCameraInput"] {
 .success-row {
     background: #F5E9E3;
     border: 1.5px solid #9B2421;
-    color: #9B2421;
     padding: 1rem;
     text-align: center;
     font-weight: 700;
@@ -258,13 +239,9 @@ div[data-testid="stCameraInput"] {
     border-top: 1.5px solid #9B2421;
     margin-top: 3rem;
     padding-top: 1.3rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
 }
 
 .tu-es {
-    color: #9B2421;
     font-family: 'Patrick Hand', cursive;
     font-size: 1.7rem;
     font-weight: 700;
@@ -276,17 +253,15 @@ div[data-testid="stCameraInput"] {
     letter-spacing: 1px;
     font-weight: 700;
     text-align: center;
-    color: #9B2421;
 }
 
 .compass {
     font-size: 2rem;
-    color: #9B2421;
+    text-align: right;
 }
 
 .small-note {
     font-size: 0.78rem;
-    color: #9B2421;
 }
 
 hr {
@@ -295,15 +270,12 @@ hr {
     margin: 1.5rem 0;
 }
 
-/* AUSWAHLFELDER */
-
 div[data-baseweb="select"] > div {
     background: #FFFBF1;
     border-color: #9B2421;
     border-radius: 0;
     color: #9B2421;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -330,7 +302,6 @@ def load_model():
         loaded_labels = []
 
         with open(LABELS_PATH, "r", encoding="utf-8") as file:
-
             for line in file:
                 line = line.strip()
 
@@ -375,7 +346,6 @@ def load_history():
 def save_history():
 
     with open(HISTORY_FILE, "w", encoding="utf-8") as file:
-
         json.dump(
             st.session_state.history,
             file,
@@ -404,7 +374,6 @@ if "detail_return_page" not in st.session_state:
 def get_disposal_hint(category):
 
     hints = {
-
         "Plastikmüll":
         "Verpackungen aus Kunststoff gehören in der Regel "
         "in die Gelbe Tonne oder den Gelben Sack.",
@@ -480,7 +449,6 @@ def save_recognition(uploaded_file):
     image.save(image_path, format="JPEG", quality=90)
 
     item = {
-
         "id": item_id,
         "filename": uploaded_file.name,
         "image": image_filename,
@@ -490,7 +458,6 @@ def save_recognition(uploaded_file):
         "time": datetime.now().strftime("%H:%M"),
         "notes": "",
         "disposal": get_disposal_hint(category)
-
     }
 
     st.session_state.history.insert(0, item)
@@ -534,23 +501,37 @@ def show_header():
 
 def show_footer():
 
-    st.markdown("""
-    <div class="app-footer">
+    st.markdown(
+        '<div class="app-footer">',
+        unsafe_allow_html=True
+    )
 
-        <div class="tu-es">
-            TU<br>ES
-        </div>
+    left, middle, right = st.columns([1, 2, 1])
 
-        <div class="school-name">
-            KATHARINEUM<br>ZU LÜBECK
-        </div>
+    with left:
+        if TU_ES_LOGO_PATH.exists():
+            st.image(str(TU_ES_LOGO_PATH), width=85)
+        else:
+            st.markdown(
+                '<div class="tu-es">TU<br>ES</div>',
+                unsafe_allow_html=True
+            )
 
-        <div class="compass">
-            ✥
-        </div>
+    with middle:
+        st.markdown(
+            '<div class="school-name">'
+            'KATHARINEUM<br>ZU LÜBECK'
+            '</div>',
+            unsafe_allow_html=True
+        )
 
-    </div>
-    """, unsafe_allow_html=True)
+    with right:
+        st.markdown(
+            '<div class="compass">✥</div>',
+            unsafe_allow_html=True
+        )
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
 def show_section_title(title):
@@ -586,6 +567,16 @@ def show_info_row(label, value):
 def home_page():
 
     show_header()
+
+    # Mülltonnen-Grafik unter dem Header
+    if MUELLTONNE_PATH.exists():
+        _, image_column, _ = st.columns([1, 1.2, 1])
+
+        with image_column:
+            st.image(
+                str(MUELLTONNE_PATH),
+                use_container_width=True
+            )
 
     if st.button(
         "▧   FOTO HOCHLADEN",
@@ -623,7 +614,6 @@ def home_page():
                 image_path = IMAGE_DIR / item["image"]
 
                 if image_path.exists():
-
                     st.image(
                         str(image_path),
                         use_container_width=True
@@ -645,7 +635,6 @@ def home_page():
                     "ANSEHEN",
                     key=f"home_detail_{item['id']}"
                 ):
-
                     open_detail(item["id"], "home")
 
     show_footer()
@@ -797,7 +786,6 @@ def search_page():
                 image_path = IMAGE_DIR / item["image"]
 
                 if image_path.exists():
-
                     st.image(
                         str(image_path),
                         use_container_width=True
@@ -819,7 +807,6 @@ def search_page():
                     "ANSEHEN",
                     key=f"search_detail_{item['id']}"
                 ):
-
                     open_detail(item["id"], "search")
 
     show_footer()
@@ -940,6 +927,22 @@ if model_error:
         + model_error
     )
 
+# Prüfen, ob die beiden Grafiken vorhanden sind
+missing_assets = []
+
+if not TU_ES_LOGO_PATH.exists():
+    missing_assets.append("assets/tu_es_logo.jpeg")
+
+if not MUELLTONNE_PATH.exists():
+    missing_assets.append("assets/muelltonne.jpeg")
+
+if missing_assets:
+    st.warning(
+        "Diese Grafikdatei(en) wurden nicht gefunden: "
+        + ", ".join(missing_assets)
+        + ". Bitte prüfe die Dateinamen und den Ordner assets auf GitHub."
+    )
+
 
 if st.session_state.page == "home":
 
@@ -956,3 +959,4 @@ elif st.session_state.page == "search":
 elif st.session_state.page == "detail":
 
     detail_page()
+
