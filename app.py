@@ -8,6 +8,10 @@ from datetime import datetime
 import json
 import uuid
 import html
+import h5py
+import shutil
+import tempfile
+
 
 # ==================================================
 # 1. GRUNDEINSTELLUNGEN
@@ -35,6 +39,7 @@ MUELLTONNE_PATH = ASSET_DIR / "muelltonne.jpeg"
 IMAGE_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 ASSET_DIR.mkdir(exist_ok=True)
+
 
 # ==================================================
 # 2. DESIGN UND FARBEN
@@ -294,6 +299,65 @@ div[data-baseweb="select"] > div {
 # 3. MODELL UND LABELS LADEN
 # ==================================================
 
+def make_compatible_model(source_path):
+    """
+    Erstellt eine Kopie des H5-Modells und entfernt
+    den nicht unterstützten Parameter 'groups' aus
+    den DepthwiseConv2D-Konfigurationen.
+    Das Originalmodell bleibt unverändert.
+    """
+
+    source_path = Path(source_path)
+
+    compatible_path = (
+        Path(tempfile.gettempdir())
+        / f"compatible_{source_path.name}"
+    )
+
+    shutil.copy2(source_path, compatible_path)
+
+    with h5py.File(compatible_path, "r+") as h5_file:
+
+        if "model_config" not in h5_file.attrs:
+            raise ValueError(
+                "Das Modell enthält keine gespeicherte model_config."
+            )
+
+        raw_config = h5_file.attrs["model_config"]
+
+        if isinstance(raw_config, bytes):
+            raw_config = raw_config.decode("utf-8")
+
+        model_config = json.loads(raw_config)
+
+        def remove_groups_parameter(obj):
+
+            if isinstance(obj, dict):
+
+                if obj.get("class_name") == "DepthwiseConv2D":
+                    layer_config = obj.get("config", {})
+
+                    if isinstance(layer_config, dict):
+                        layer_config.pop("groups", None)
+
+                for value in obj.values():
+                    remove_groups_parameter(value)
+
+            elif isinstance(obj, list):
+
+                for value in obj:
+                    remove_groups_parameter(value)
+
+        remove_groups_parameter(model_config)
+
+        new_config = json.dumps(model_config)
+
+        del h5_file.attrs["model_config"]
+        h5_file.attrs["model_config"] = new_config
+
+    return compatible_path
+
+
 @st.cache_resource
 def load_model():
 
@@ -304,8 +368,11 @@ def load_model():
         return None, None, "Die Datei model/labels.txt fehlt."
 
     try:
+
+        compatible_model_path = make_compatible_model(MODEL_PATH)
+
         loaded_model = tf.keras.models.load_model(
-            MODEL_PATH,
+            compatible_model_path,
             compile=False
         )
 
@@ -326,10 +393,19 @@ def load_model():
                 else:
                     loaded_labels.append(line)
 
+        output_shape = loaded_model.output_shape
+        number_of_classes = output_shape[-1]
+
+        if number_of_classes != len(loaded_labels):
+            raise ValueError(
+                f"Das Modell hat {number_of_classes} Ausgabeklassen, "
+                f"aber labels.txt enthält {len(loaded_labels)} Labels."
+            )
+
         return loaded_model, loaded_labels, None
 
     except Exception as error:
-        return None, None, str(error)
+        return None, None, f"{type(error).__name__}: {error}"
 
 
 model, labels, model_error = load_model()
