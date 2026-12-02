@@ -1,5 +1,6 @@
-
-streamlit
-tensorflow
-numpy
-pillow
+streamlit==1.32.2
+tensorflow==2.15.1
+keras==2.15.0
+numpy==1.26.4
+Pillow==10.4.0
+h5py==3.11.0
