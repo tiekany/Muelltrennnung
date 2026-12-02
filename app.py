@@ -2,7 +2,7 @@
 import streamlit as st
 import tensorflow as tf
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 from pathlib import Path
 from datetime import datetime
 import json
@@ -36,6 +36,7 @@ IMAGE_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 ASSET_DIR.mkdir(exist_ok=True)
 
+
 # ==================================================
 # 2. DESIGN UND FARBEN
 # ==================================================
@@ -67,7 +68,7 @@ html, body, [data-testid="stAppViewContainer"] {
     background: #FFFBF1;
 }
 
-p, label, span, li, div,
+p, label, span, div, li,
 h1, h2, h3, h4 {
     color: #9B2421;
 }
@@ -183,7 +184,7 @@ div[data-testid="stCameraInput"] {
     border-radius: 0;
 }
 
-/* BILDER: KEINE RAHMEN ODER SCHATTEN */
+/* BILDER OHNE RAHMEN */
 
 [data-testid="stImage"],
 [data-testid="stImage"] img,
@@ -459,7 +460,7 @@ def save_recognition(uploaded_file):
     image_filename = f"{item_id}.jpg"
     image_path = IMAGE_DIR / image_filename
 
-    image.save(image_path, format="JPEG", quality=90)
+    image.save(image_path, format="JPEG", quality=95)
 
     item = {
 
@@ -516,17 +517,40 @@ def show_header():
 
 def show_footer():
 
-    st.markdown('<div class="app-footer">', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="app-footer">',
+        unsafe_allow_html=True
+    )
 
     if TU_ES_LOGO_PATH.exists():
 
-        left, center, right = st.columns([1, 2, 1])
+        try:
+            logo = Image.open(TU_ES_LOGO_PATH).convert("RGB")
 
-        with center:
-            st.image(
-                str(TU_ES_LOGO_PATH),
-                width=110
+            # Hochwertig vergrößern und nachschärfen
+            new_size = (
+                logo.width * 2,
+                logo.height * 2
             )
+
+            logo = logo.resize(
+                new_size,
+                Image.Resampling.LANCZOS
+            )
+
+            logo = ImageEnhance.Sharpness(logo).enhance(1.8)
+            logo = ImageEnhance.Contrast(logo).enhance(1.05)
+
+            left, center, right = st.columns([1, 2, 1])
+
+            with center:
+                st.image(
+                    logo,
+                    width=180
+                )
+
+        except Exception as error:
+            st.warning(f"Das Logo konnte nicht angezeigt werden: {error}")
 
     else:
         st.warning(
@@ -534,7 +558,10 @@ def show_footer():
             "Bitte prüfe assets/tu_es_logo.jpeg."
         )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown(
+        '</div>',
+        unsafe_allow_html=True
+    )
 
 
 def show_section_title(title):
@@ -571,7 +598,7 @@ def home_page():
 
     show_header()
 
-    # Mülltonnen-Grafik mittig und ohne Rahmen anzeigen
+    # Mülltonnen-Grafik mittig anzeigen
     if MUELLTONNE_PATH.exists():
 
         left, center, right = st.columns([1, 2, 1])
@@ -587,17 +614,16 @@ def home_page():
             "Die Grafik muelltonne.jpeg wurde nicht gefunden."
         )
 
+    # Nur noch eine Möglichkeit auf der Startseite:
+    # FOTO HOCHLADEN
+
     if st.button(
         "▧   FOTO HOCHLADEN",
         key="home_upload"
     ):
         navigate("upload")
 
-    if st.button(
-        "⌕   MÜLLART SUCHEN",
-        key="home_search"
-    ):
-        navigate("search")
+    # Letzte Erkennungen
 
     show_section_title("LETZTE ERKENNUNGEN")
 
