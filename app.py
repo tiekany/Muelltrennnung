@@ -184,8 +184,6 @@ div[data-testid="stCameraInput"] {
     background: transparent !important;
 }
 
-/* Bilder ohne Rahmen; Bildinhalte mittig ausrichten */
-
 [data-testid="stImage"] {
     display: flex;
     justify-content: center;
@@ -193,6 +191,17 @@ div[data-testid="stCameraInput"] {
 
 [data-testid="stImage"] img {
     object-fit: cover;
+}
+
+/* LOGO IM FUSSBEREICH RECHTS AUSRICHTEN */
+
+.footer-logo-column [data-testid="stImage"] {
+    display: flex;
+    justify-content: flex-end !important;
+}
+
+.footer-logo-column [data-testid="stImage"] img {
+    object-fit: contain;
 }
 
 /* BILDERKACHELN */
@@ -256,7 +265,7 @@ div[data-testid="stCameraInput"] {
     margin-top: 3rem;
     padding-top: 1rem;
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     align-items: center;
     border: none !important;
     background: transparent !important;
@@ -502,7 +511,7 @@ def open_detail(item_id, return_page):
 
 def show_header():
 
-    # Profilsymbol wurde entfernt
+    # Das Profilsymbol wurde entfernt.
 
     st.markdown("""
     <div class="app-header">
@@ -513,55 +522,58 @@ def show_header():
 
 def show_footer():
 
-    st.markdown(
-        '<div class="app-footer">',
-        unsafe_allow_html=True
-    )
+    if not TU_ES_LOGO_PATH.exists():
 
-    if TU_ES_LOGO_PATH.exists():
-
-        try:
-            logo = Image.open(TU_ES_LOGO_PATH).convert("RGB")
-
-            # Hochwertig vergrößern
-            logo = logo.resize(
-                (logo.width * 3, logo.height * 3),
-                Image.Resampling.LANCZOS
-            )
-
-            # Bild gezielt nachschärfen
-            logo = logo.filter(
-                ImageFilter.UnsharpMask(
-                    radius=2,
-                    percent=180,
-                    threshold=3
-                )
-            )
-
-            # Logo in der mittleren Spalte platzieren
-            left, center, right = st.columns([1, 2, 1])
-
-            with center:
-                st.image(
-                    logo,
-                    width=180
-                )
-
-        except Exception as error:
-            st.warning(
-                f"Das Logo konnte nicht angezeigt werden: {error}"
-            )
-
-    else:
         st.warning(
             "Das Logo wurde nicht gefunden. "
             "Bitte prüfe assets/tu_es_logo.jpeg."
         )
+        return
 
-    st.markdown(
-        '</div>',
-        unsafe_allow_html=True
-    )
+    try:
+
+        logo = Image.open(TU_ES_LOGO_PATH).convert("RGB")
+
+        # Hochwertig vergrößern
+        logo = logo.resize(
+            (logo.width * 3, logo.height * 3),
+            Image.Resampling.LANCZOS
+        )
+
+        # Logo nachschärfen
+        logo = logo.filter(
+            ImageFilter.UnsharpMask(
+                radius=2,
+                percent=180,
+                threshold=3
+            )
+        )
+
+        # Linke Spalte breiter, Logo rechts positioniert
+        left, right = st.columns([3, 1])
+
+        with right:
+
+            st.markdown(
+                '<div class="footer-logo-column">',
+                unsafe_allow_html=True
+            )
+
+            st.image(
+                logo,
+                width=180
+            )
+
+            st.markdown(
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+    except Exception as error:
+
+        st.warning(
+            f"Das Logo konnte nicht angezeigt werden: {error}"
+        )
 
 
 def show_section_title(title):
@@ -982,4 +994,3 @@ elif st.session_state.page == "search":
 elif st.session_state.page == "detail":
 
     detail_page()
-
