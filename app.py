@@ -193,17 +193,6 @@ div[data-testid="stCameraInput"] {
     object-fit: cover;
 }
 
-/* LOGO IM FUSSBEREICH RECHTS AUSRICHTEN */
-
-.footer-logo-column [data-testid="stImage"] {
-    display: flex;
-    justify-content: flex-end !important;
-}
-
-.footer-logo-column [data-testid="stImage"] img {
-    object-fit: contain;
-}
-
 /* BILDERKACHELN */
 
 .tile-caption {
@@ -265,7 +254,7 @@ div[data-testid="stCameraInput"] {
     margin-top: 3rem;
     padding-top: 1rem;
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     align-items: center;
     border: none !important;
     background: transparent !important;
@@ -511,7 +500,7 @@ def open_detail(item_id, return_page):
 
 def show_header():
 
-    # Das Profilsymbol wurde entfernt.
+    # Profilsymbol entfernt
 
     st.markdown("""
     <div class="app-header">
@@ -549,24 +538,14 @@ def show_footer():
             )
         )
 
-        # Linke Spalte breiter, Logo rechts positioniert
-        left, right = st.columns([3, 1])
+        # Logo etwas links vom rechten Rand platzieren.
+        # Die rechte Spalte wird breiter und das Bild darin zentriert.
+        left, right = st.columns([2, 1])
 
         with right:
-
-            st.markdown(
-                '<div class="footer-logo-column">',
-                unsafe_allow_html=True
-            )
-
             st.image(
                 logo,
                 width=180
-            )
-
-            st.markdown(
-                '</div>',
-                unsafe_allow_html=True
             )
 
     except Exception as error:
@@ -994,3 +973,4 @@ elif st.session_state.page == "search":
 elif st.session_state.page == "detail":
 
     detail_page()
+
