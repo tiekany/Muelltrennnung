@@ -2,7 +2,7 @@
 import streamlit as st
 import tensorflow as tf
 import numpy as np
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageFilter
 from pathlib import Path
 from datetime import datetime
 import json
@@ -83,7 +83,6 @@ h1, h2, h3, h4 {
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
     border-bottom: 1.5px solid #9B2421;
     padding: 0.3rem 0 1.1rem 0;
     margin-bottom: 2rem;
@@ -96,22 +95,6 @@ h1, h2, h3, h4 {
     font-weight: 700;
     letter-spacing: 1px;
     text-align: center;
-    color: #9B2421;
-}
-
-.profile-symbol {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 38px;
-    height: 38px;
-    border: 1.5px solid #9B2421;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 21px;
     color: #9B2421;
 }
 
@@ -145,10 +128,15 @@ div.stButton > button {
     background: #FFFBF1;
     color: #9B2421;
     font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 700 !important;
     letter-spacing: 1px;
     transition: background 0.2s ease;
+}
+
+div.stButton > button p {
+    color: #9B2421 !important;
+    font-weight: 700 !important;
 }
 
 div.stButton > button:hover {
@@ -194,6 +182,13 @@ div[data-testid="stCameraInput"] {
     outline: none !important;
     box-shadow: none !important;
     background: transparent !important;
+}
+
+/* Bilder ohne Rahmen; Bildinhalte mittig ausrichten */
+
+[data-testid="stImage"] {
+    display: flex;
+    justify-content: center;
 }
 
 [data-testid="stImage"] img {
@@ -507,10 +502,11 @@ def open_detail(item_id, return_page):
 
 def show_header():
 
+    # Profilsymbol wurde entfernt
+
     st.markdown("""
     <div class="app-header">
         <div class="app-name">FOR OUR FUTURE</div>
-        <div class="profile-symbol">○</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -527,20 +523,22 @@ def show_footer():
         try:
             logo = Image.open(TU_ES_LOGO_PATH).convert("RGB")
 
-            # Hochwertig vergrößern und nachschärfen
-            new_size = (
-                logo.width * 2,
-                logo.height * 2
-            )
-
+            # Hochwertig vergrößern
             logo = logo.resize(
-                new_size,
+                (logo.width * 3, logo.height * 3),
                 Image.Resampling.LANCZOS
             )
 
-            logo = ImageEnhance.Sharpness(logo).enhance(1.8)
-            logo = ImageEnhance.Contrast(logo).enhance(1.05)
+            # Bild gezielt nachschärfen
+            logo = logo.filter(
+                ImageFilter.UnsharpMask(
+                    radius=2,
+                    percent=180,
+                    threshold=3
+                )
+            )
 
+            # Logo in der mittleren Spalte platzieren
             left, center, right = st.columns([1, 2, 1])
 
             with center:
@@ -550,7 +548,9 @@ def show_footer():
                 )
 
         except Exception as error:
-            st.warning(f"Das Logo konnte nicht angezeigt werden: {error}")
+            st.warning(
+                f"Das Logo konnte nicht angezeigt werden: {error}"
+            )
 
     else:
         st.warning(
@@ -599,6 +599,7 @@ def home_page():
     show_header()
 
     # Mülltonnen-Grafik mittig anzeigen
+
     if MUELLTONNE_PATH.exists():
 
         left, center, right = st.columns([1, 2, 1])
@@ -614,11 +615,10 @@ def home_page():
             "Die Grafik muelltonne.jpeg wurde nicht gefunden."
         )
 
-    # Nur noch eine Möglichkeit auf der Startseite:
-    # FOTO HOCHLADEN
+    # Nur der Button FOTO HOCHLADEN
 
     if st.button(
-        "▧   FOTO HOCHLADEN",
+        "FOTO HOCHLADEN",
         key="home_upload"
     ):
         navigate("upload")
@@ -982,3 +982,4 @@ elif st.session_state.page == "search":
 elif st.session_state.page == "detail":
 
     detail_page()
+
