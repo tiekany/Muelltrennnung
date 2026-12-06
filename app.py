@@ -262,9 +262,6 @@ def load_labels():
             if not line:
                 continue
 
-            # Unterstützt beispielsweise:
-            # 0 Plastikmüll
-            # 1 Papiermüll
             parts = line.split(maxsplit=1)
 
             if len(parts) == 2 and parts[0].isdigit():
@@ -343,7 +340,7 @@ DISPOSAL_HINTS = {
 
     "Dosen+Glas": (
         "Leere Glasverpackungen gehören nach Farben sortiert in "
-        den Altglascontainer. Getränkedosen und andere "
+        "den Altglascontainer. Getränkedosen und andere "
         "Verpackungsmetalle gehören in die Gelbe Tonne oder "
         "den Gelben Sack."
     )
@@ -366,10 +363,7 @@ def prepare_image(image):
     image = image.resize((224, 224))
 
     image_array = np.asarray(image, dtype=np.float32)
-
-    # Teachable-Machine-Modelle erwarten häufig Werte von -1 bis +1.
     image_array = (image_array / 127.5) - 1.0
-
     image_array = np.expand_dims(image_array, axis=0)
 
     return image_array
@@ -410,7 +404,6 @@ def save_recognition(image, category, confidence):
     history = get_history()
 
     recognition_id = str(uuid.uuid4())
-
     timestamp = datetime.now()
 
     image_filename = f"{recognition_id}.jpg"
@@ -438,7 +431,6 @@ def save_recognition(image, category, confidence):
     history.insert(0, entry)
 
     save_history(history)
-
     st.session_state.history = history
 
     return recognition_id
@@ -495,7 +487,6 @@ def show_footer():
         try:
             logo = Image.open(LOGO_PATH).convert("RGB")
 
-            # Logo etwas vergrößern und nachschärfen.
             new_size = (
                 logo.width * 3,
                 logo.height * 3
@@ -514,7 +505,7 @@ def show_footer():
                 )
             )
 
-            # Die Spaltenaufteilung verschiebt das Logo weiter nach links.
+            # Logo weiter nach links verschieben.
             left, right = st.columns([4, 3])
 
             with right:
@@ -524,11 +515,14 @@ def show_footer():
                 )
 
         except Exception as error:
-            st.caption(f"Das Logo konnte nicht geladen werden: {error}")
+            st.caption(
+                f"Das Logo konnte nicht geladen werden: {error}"
+            )
 
     else:
         st.caption(
-            "Logo nicht gefunden. Bitte tu_es_logo.jpeg im Ordner assets ablegen."
+            "Logo nicht gefunden. Bitte tu_es_logo.jpeg "
+            "im Ordner assets ablegen."
         )
 
 
@@ -541,7 +535,6 @@ def show_home():
 
     st.write("")
 
-    # Mülltonnen-Bild mittig unter der Überschrift.
     if BIN_IMAGE_PATH.exists():
         image_col_left, image_col_middle, image_col_right = st.columns(
             [1, 2, 1]
@@ -549,6 +542,7 @@ def show_home():
 
         with image_col_middle:
             bin_image = Image.open(BIN_IMAGE_PATH)
+
             st.image(
                 bin_image,
                 use_container_width=True
@@ -556,7 +550,8 @@ def show_home():
 
     else:
         st.warning(
-            "Das Bild muelltonne.jpeg wurde im Ordner assets nicht gefunden."
+            "Das Bild muelltonne.jpeg wurde im Ordner assets "
+            "nicht gefunden."
         )
 
     st.write("")
@@ -586,7 +581,6 @@ def show_home():
 
     else:
         recent_entries = history[:3]
-
         columns = st.columns(3)
 
         for index, entry in enumerate(recent_entries):
@@ -636,7 +630,9 @@ def show_upload():
         go_to("home")
 
     st.markdown(
-        '<div class="section-title">FOTO AUFNEHMEN ODER HOCHLADEN</div>',
+        '<div class="section-title">'
+        'FOTO AUFNEHMEN ODER HOCHLADEN'
+        '</div>',
         unsafe_allow_html=True
     )
 
@@ -670,7 +666,9 @@ def show_upload():
                 ("Kamerafoto", camera_pil)
             )
         except Exception:
-            st.error("Das Kamerafoto konnte nicht geöffnet werden.")
+            st.error(
+                "Das Kamerafoto konnte nicht geöffnet werden."
+            )
 
     if uploaded_images:
         for uploaded_file in uploaded_images:
@@ -710,9 +708,7 @@ def show_upload():
             try:
                 with st.spinner("Die Bilder werden analysiert ..."):
                     results = []
-
                     progress = st.progress(0)
-
                     total = len(images_to_process)
 
                     for index, (filename, image) in enumerate(
@@ -803,7 +799,6 @@ def show_search():
     )
 
     history = get_history()
-
     query = search_query.strip().lower()
 
     filtered_history = []
@@ -821,10 +816,15 @@ def show_search():
         ):
             filtered_history.append(entry)
 
+    search_label = (
+        search_query.upper()
+        if search_query
+        else "ALLE"
+    )
+
     st.markdown(
         f'<div class="section-title">ERGEBNISSE FÜR '
-        f'{html.escape(search_query.upper() if search_query else "ALLE")}'
-        f'</div>',
+        f'{html.escape(search_label)}</div>',
         unsafe_allow_html=True
     )
 
@@ -913,7 +913,6 @@ def show_detail():
         unsafe_allow_html=True
     )
 
-    # Erkannt am
     st.markdown(
         f"""
         <div class="detail-row">
@@ -928,7 +927,6 @@ def show_detail():
         unsafe_allow_html=True
     )
 
-    # Müllkategorie
     st.markdown(
         f"""
         <div class="detail-row">
@@ -953,7 +951,6 @@ def show_detail():
         unsafe_allow_html=True
     )
 
-    # Notizen
     st.markdown(
         '<div class="detail-row">'
         '<div class="detail-label">NOTIZEN</div>'
@@ -984,7 +981,6 @@ def show_detail():
 
         st.success("Deine Notiz wurde gespeichert.")
 
-    # Entsorgungshinweis
     disposal = entry.get(
         "disposal",
         get_disposal_hint(entry.get("category", ""))
@@ -1002,7 +998,6 @@ def show_detail():
         unsafe_allow_html=True
     )
 
-    # Abschluss
     st.markdown(
         """
         <div class="success-row">
