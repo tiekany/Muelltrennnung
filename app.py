@@ -545,7 +545,7 @@ def show_home():
 
             st.image(
                 bin_image,
-                use_container_width=True
+                use_column_width=True
             )
 
     else:
@@ -590,7 +590,7 @@ def show_home():
                 if image_path.exists():
                     st.image(
                         str(image_path),
-                        use_container_width=True
+                        use_column_width=True
                     )
 
                 st.markdown(
@@ -696,7 +696,7 @@ def show_upload():
                 st.image(
                     image,
                     caption=filename,
-                    use_container_width=True
+                    use_column_width=True
                 )
 
         st.write("")
@@ -852,7 +852,7 @@ def show_search():
                     if image_path.exists():
                         st.image(
                             str(image_path),
-                            use_container_width=True
+                            use_column_width=True
                         )
 
                     st.markdown(
@@ -905,7 +905,7 @@ def show_detail():
         with image_col_middle:
             st.image(
                 str(image_path),
-                use_container_width=True
+                use_column_width=True
             )
 
     st.markdown(
@@ -1052,4 +1052,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
