@@ -28,7 +28,6 @@ IMAGE_DIR = BASE_DIR / "history_images"
 
 MODEL_PATH = MODEL_DIR / "keras_model.h5"
 
-# labels.txt wird an mehreren möglichen Orten gesucht
 LABELS_PATHS = [
     BASE_DIR / "labels.txt",
     MODEL_DIR / "labels.txt",
@@ -37,7 +36,6 @@ LABELS_PATHS = [
 
 LOGO_PATH = ASSET_DIR / "tu_es_logo.jpeg"
 BIN_IMAGE_PATH = ASSET_DIR / "muelltonne.jpeg"
-
 HISTORY_FILE = BASE_DIR / "history.json"
 
 IMAGE_DIR.mkdir(exist_ok=True)
@@ -46,7 +44,7 @@ ASSET_DIR.mkdir(exist_ok=True)
 
 
 # ============================================================
-# 2. DESIGN UND FARBEN
+# 2. DESIGN
 # ============================================================
 
 BACKGROUND = "#FFFBF1"
@@ -213,6 +211,10 @@ if "history" not in st.session_state:
 if "pending_delete_id" not in st.session_state:
     st.session_state.pending_delete_id = None
 
+# Speichert die Ergebnisse über Streamlit-Neuladungen hinweg
+if "upload_results" not in st.session_state:
+    st.session_state.upload_results = None
+
 
 # ============================================================
 # 4. MODELL LADEN
@@ -225,12 +227,10 @@ def load_model():
             f"Das Modell wurde nicht gefunden: {MODEL_PATH}"
         )
 
-    model = tf.keras.models.load_model(
+    return tf.keras.models.load_model(
         MODEL_PATH,
         compile=False
     )
-
-    return model
 
 
 # ============================================================
@@ -238,11 +238,6 @@ def load_model():
 # ============================================================
 
 def load_labels():
-    """
-    Sucht labels.txt automatisch im Hauptordner,
-    im model-Ordner oder im assets-Ordner.
-    """
-
     labels_path = None
 
     for path in LABELS_PATHS:
@@ -268,7 +263,6 @@ def load_labels():
         "r",
         encoding="utf-8-sig"
     ) as file:
-
         for line in file:
             line = line.strip()
 
@@ -304,7 +298,6 @@ def load_history():
             "r",
             encoding="utf-8"
         ) as file:
-
             data = json.load(file)
 
         if isinstance(data, list):
@@ -322,7 +315,6 @@ def save_history(history):
         "w",
         encoding="utf-8"
     ) as file:
-
         json.dump(
             history,
             file,
@@ -343,10 +335,6 @@ def get_history():
 # ============================================================
 
 def delete_recognition(entry_id):
-    """
-    Löscht einen Verlaufseintrag und das dazugehörige Bild.
-    """
-
     history = get_history()
 
     updated_history = []
@@ -361,7 +349,6 @@ def delete_recognition(entry_id):
     if deleted_entry is None:
         return False
 
-    # Zugehörige Bilddatei löschen
     filename = deleted_entry.get("image")
 
     if filename:
@@ -370,16 +357,13 @@ def delete_recognition(entry_id):
         try:
             if image_path.exists():
                 image_path.unlink()
-
         except OSError:
             st.warning(
                 "Der Verlaufseintrag wurde gelöscht, "
                 "aber die Bilddatei konnte nicht entfernt werden."
             )
 
-    # Aktualisierten Verlauf speichern
     save_history(updated_history)
-
     st.session_state.history = updated_history
 
     if st.session_state.selected_id == entry_id:
@@ -391,10 +375,6 @@ def delete_recognition(entry_id):
 
 
 def show_delete_option(entry_id, key_prefix):
-    """
-    Zeigt eine Löschschaltfläche mit Sicherheitsabfrage.
-    """
-
     if st.session_state.pending_delete_id == entry_id:
 
         st.markdown(
@@ -412,12 +392,8 @@ def show_delete_option(entry_id, key_prefix):
                 key=f"{key_prefix}_confirm_{entry_id}",
                 use_container_width=True
             ):
-
                 if delete_recognition(entry_id):
-                    st.success(
-                        "Die Erkennung wurde gelöscht."
-                    )
-
+                    st.success("Die Erkennung wurde gelöscht.")
                 st.rerun()
 
         with cancel_col:
@@ -426,7 +402,6 @@ def show_delete_option(entry_id, key_prefix):
                 key=f"{key_prefix}_cancel_{entry_id}",
                 use_container_width=True
             ):
-
                 st.session_state.pending_delete_id = None
                 st.rerun()
 
@@ -436,7 +411,6 @@ def show_delete_option(entry_id, key_prefix):
             key=f"{key_prefix}_delete_{entry_id}",
             use_container_width=True
         ):
-
             st.session_state.pending_delete_id = entry_id
             st.rerun()
 
@@ -549,9 +523,7 @@ def save_recognition(image, category, confidence):
     image_filename = f"{recognition_id}.jpg"
     image_path = IMAGE_DIR / image_filename
 
-    image_to_save = image.convert("RGB")
-
-    image_to_save.save(
+    image.convert("RGB").save(
         image_path,
         format="JPEG",
         quality=90
@@ -572,7 +544,6 @@ def save_recognition(image, category, confidence):
     history.insert(0, entry)
 
     save_history(history)
-
     st.session_state.history = history
 
     return recognition_id
@@ -583,9 +554,7 @@ def get_image_path(filename):
 
 
 def get_entry_by_id(entry_id):
-    history = get_history()
-
-    for entry in history:
+    for entry in get_history():
         if entry.get("id") == entry_id:
             return entry
 
@@ -631,13 +600,8 @@ def show_footer():
                 LOGO_PATH
             ).convert("RGB")
 
-            new_size = (
-                logo.width * 3,
-                logo.height * 3
-            )
-
             logo = logo.resize(
-                new_size,
+                (logo.width * 3, logo.height * 3),
                 Image.Resampling.LANCZOS
             )
 
@@ -649,7 +613,6 @@ def show_footer():
                 )
             )
 
-            # Logo an der gewünschten Position
             left, middle, right = st.columns([3, 2, 3])
 
             with middle:
@@ -662,7 +625,6 @@ def show_footer():
             st.caption(
                 f"Das Logo konnte nicht geladen werden: {error}"
             )
-
     else:
         st.caption(
             "Logo nicht gefunden. Bitte tu_es_logo.jpeg "
@@ -676,25 +638,20 @@ def show_footer():
 
 def show_home():
     show_header()
-
     st.write("")
 
     if BIN_IMAGE_PATH.exists():
-
         image_col_left, image_col_middle, image_col_right = (
             st.columns([1, 2, 1])
         )
 
         with image_col_middle:
-            bin_image = Image.open(
-                BIN_IMAGE_PATH
-            )
+            bin_image = Image.open(BIN_IMAGE_PATH)
 
             st.image(
                 bin_image,
                 use_column_width=True
             )
-
     else:
         st.warning(
             "Das Bild muelltonne.jpeg wurde im Ordner assets "
@@ -712,6 +669,8 @@ def show_home():
             "FOTO HOCHLADEN",
             use_container_width=True
         ):
+            # Alte Ergebnisse beim Start eines neuen Uploads zurücksetzen
+            st.session_state.upload_results = None
             go_to("upload")
 
     st.markdown(
@@ -731,12 +690,8 @@ def show_home():
         columns = st.columns(3)
 
         for index, entry in enumerate(recent_entries):
-
             with columns[index]:
-
-                image_path = get_image_path(
-                    entry["image"]
-                )
+                image_path = get_image_path(entry["image"])
 
                 if image_path.exists():
                     st.image(
@@ -827,7 +782,6 @@ def show_upload():
             images_to_process.append(
                 ("Kamerafoto", camera_pil)
             )
-
         except Exception:
             st.error(
                 "Das Kamerafoto konnte nicht geöffnet werden."
@@ -843,7 +797,6 @@ def show_upload():
                 images_to_process.append(
                     (uploaded_file.name, pil_image)
                 )
-
             except Exception:
                 st.warning(
                     f"Die Datei {uploaded_file.name} konnte "
@@ -851,7 +804,6 @@ def show_upload():
                 )
 
     if images_to_process:
-
         st.markdown(
             '<div class="section-title">AUSGEWÄHLTE BILDER</div>',
             unsafe_allow_html=True
@@ -862,7 +814,6 @@ def show_upload():
         for index, (filename, image) in enumerate(
             images_to_process
         ):
-
             with preview_columns[index % 3]:
                 st.image(
                     image,
@@ -876,23 +827,19 @@ def show_upload():
             "BILDER ERKENNEN",
             use_container_width=True
         ):
-
             try:
+                results = []
+
                 with st.spinner(
                     "Die Bilder werden analysiert ..."
                 ):
-
-                    results = []
                     progress = st.progress(0)
                     total = len(images_to_process)
 
                     for index, (filename, image) in enumerate(
                         images_to_process
                     ):
-
-                        category, confidence = predict_image(
-                            image
-                        )
+                        category, confidence = predict_image(image)
 
                         save_recognition(
                             image,
@@ -910,51 +857,77 @@ def show_upload():
                             (index + 1) / total
                         )
 
+                # WICHTIG:
+                # Ergebnisse dauerhaft im Session State speichern.
+                # Dadurch bleiben sie nach einem Streamlit-Rerun sichtbar.
+                st.session_state.upload_results = results
+
                 st.success(
                     f"{len(results)} Bild(er) wurden "
                     "erfolgreich analysiert."
                 )
 
-                st.markdown(
-                    '<div class="section-title">ERGEBNISSE</div>',
-                    unsafe_allow_html=True
-                )
-
-                # Ergebnisse ohne Detail-Button anzeigen
-                for result in results:
-
-                    st.markdown(
-                        f"""
-                        <div class="info-box">
-                            <strong>{html.escape(result['filename'])}</strong><br>
-                            Erkannte Kategorie:
-                            <strong>{html.escape(result['category'])}</strong><br>
-                            Sicherheit:
-                            {result['confidence'] * 100:.1f} %
-                        </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
-
-                # Korrekt: use_container_width bei Buttons
-                if st.button(
-                    "ZUR STARTSEITE",
-                    use_container_width=True
-                ):
-                    go_to("home")
-
             except Exception as error:
+                st.session_state.upload_results = None
+
                 st.error(
                     "Bei der Bilderkennung ist ein Fehler aufgetreten."
                 )
-
                 st.exception(error)
+
+    # ========================================================
+    # 16. ERGEBNISSE AUSSERHALB DES ERKENNUNGS-BUTTONS
+    # ========================================================
+    # Dieser Abschnitt wird auch nach einem Streamlit-Rerun
+    # angezeigt. Deshalb bleibt der Startseiten-Button anklickbar.
+
+    results = st.session_state.upload_results
+
+    if results:
+        st.markdown(
+            '<div class="section-title">ERGEBNISSE</div>',
+            unsafe_allow_html=True
+        )
+
+        for result in results:
+            st.markdown(
+                f"""
+                <div class="info-box">
+                    <strong>{html.escape(result['filename'])}</strong><br>
+                    Erkannte Kategorie:
+                    <strong>{html.escape(result['category'])}</strong><br>
+                    Sicherheit:
+                    {result['confidence'] * 100:.1f} %
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        st.write("")
+
+        if st.button(
+            "ZUR STARTSEITE",
+            key="upload_results_home",
+            use_container_width=True
+        ):
+            # Navigation ausdrücklich auf home setzen
+            st.session_state.page = "home"
+
+            # Ergebnisse zurücksetzen
+            st.session_state.upload_results = None
+
+            # Upload-Felder zurücksetzen
+            st.session_state.pop("camera_upload", None)
+            st.session_state.pop("multiple_upload", None)
+
+            # Startseite neu anzeigen
+            st.rerun()
 
     show_footer()
 
 
 # ============================================================
-# 16. SUCHSEITE / ERKENNUNGSVERLAUF
+# 17. SUCHSEITE / ERKENNUNGSVERLAUF
 # ============================================================
 
 def show_search():
@@ -983,21 +956,9 @@ def show_search():
     filtered_history = []
 
     for entry in history:
-
-        category = entry.get(
-            "category",
-            ""
-        ).lower()
-
-        date = entry.get(
-            "date",
-            ""
-        ).lower()
-
-        notes = entry.get(
-            "notes",
-            ""
-        ).lower()
+        category = entry.get("category", "").lower()
+        date = entry.get("date", "").lower()
+        notes = entry.get("notes", "").lower()
 
         if (
             not query
@@ -1020,9 +981,7 @@ def show_search():
     )
 
     if not filtered_history:
-        st.info(
-            "Keine passenden Erkennungen gefunden."
-        )
+        st.info("Keine passenden Erkennungen gefunden.")
 
     else:
         columns_per_row = 3
@@ -1032,22 +991,15 @@ def show_search():
             len(filtered_history),
             columns_per_row
         ):
-
             row_entries = filtered_history[
                 start:start + columns_per_row
             ]
 
-            columns = st.columns(
-                columns_per_row
-            )
+            columns = st.columns(columns_per_row)
 
             for index, entry in enumerate(row_entries):
-
                 with columns[index]:
-
-                    image_path = get_image_path(
-                        entry["image"]
-                    )
+                    image_path = get_image_path(entry["image"])
 
                     if image_path.exists():
                         st.image(
@@ -1079,7 +1031,7 @@ def show_search():
 
 
 # ============================================================
-# 17. DETAILSEITE
+# 18. DETAILSEITE
 # ============================================================
 
 def show_detail():
@@ -1096,7 +1048,6 @@ def show_detail():
     )
 
     if entry is None:
-
         st.error(
             "Diese Erkennung wurde nicht gefunden."
         )
@@ -1106,12 +1057,9 @@ def show_detail():
 
         return
 
-    image_path = get_image_path(
-        entry["image"]
-    )
+    image_path = get_image_path(entry["image"])
 
     if image_path.exists():
-
         image_col_left, image_col_middle, image_col_right = (
             st.columns([1, 2, 1])
         )
@@ -1183,17 +1131,14 @@ def show_detail():
         "NOTIZ SPEICHERN",
         use_container_width=True
     ):
-
         history = get_history()
 
         for history_entry in history:
-
             if history_entry["id"] == entry["id"]:
                 history_entry["notes"] = notes
                 break
 
         save_history(history)
-
         st.session_state.history = history
 
         st.success(
@@ -1202,9 +1147,7 @@ def show_detail():
 
     disposal = entry.get(
         "disposal",
-        get_disposal_hint(
-            entry.get("category", "")
-        )
+        get_disposal_hint(entry.get("category", ""))
     )
 
     st.markdown(
@@ -1232,7 +1175,6 @@ def show_detail():
 
     st.write("")
 
-    # Einzelne Erkennung auch auf der Detailseite löschen
     show_delete_option(
         entry["id"],
         "detail"
@@ -1242,6 +1184,7 @@ def show_detail():
         "WEITERE BILDER ERKENNEN",
         use_container_width=True
     ):
+        st.session_state.upload_results = None
         go_to("upload")
 
     if st.button(
@@ -1254,11 +1197,10 @@ def show_detail():
 
 
 # ============================================================
-# 18. APP STARTEN
+# 19. APP STARTEN
 # ============================================================
 
 def main():
-
     page = st.session_state.page
 
     if page == "home":
