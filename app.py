@@ -115,7 +115,7 @@ st.markdown(
         text-align: center;
     }
 
-    /* Alle Buttons: nicht ausgefüllt */
+    /* Buttons: heller Hintergrund, roter Rand */
 
     .stButton > button {
         background-color: transparent !important;
@@ -497,7 +497,7 @@ def show_footer():
                 )
             )
 
-            # Logo weiter nach links verschieben.
+            # Logo an die weiter links markierte Position setzen.
             left, middle, right = st.columns([3, 2, 3])
 
             with middle:
@@ -708,7 +708,7 @@ def show_upload():
                     ):
                         category, confidence = predict_image(image)
 
-                        entry_id = save_recognition(
+                        save_recognition(
                             image,
                             category,
                             confidence
@@ -717,8 +717,7 @@ def show_upload():
                         results.append({
                             "filename": filename,
                             "category": category,
-                            "confidence": confidence,
-                            "id": entry_id
+                            "confidence": confidence
                         })
 
                         progress.progress(
@@ -734,6 +733,7 @@ def show_upload():
                     unsafe_allow_html=True
                 )
 
+                # Ergebnisse werden angezeigt, ohne Detail-Button.
                 for result in results:
                     st.markdown(
                         f"""
@@ -748,15 +748,9 @@ def show_upload():
                         unsafe_allow_html=True
                     )
 
-                    if st.button(
-                        "DETAILS ANSEHEN",
-                        key=f"upload_result_{result['id']}"
-                    ):
-                        open_detail(result["id"])
-
                 if st.button(
                     "ZUR STARTSEITE",
-                    use_container_width=True
+                    use_column_width=True
                 ):
                     go_to("home")
 
@@ -1044,4 +1038,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
