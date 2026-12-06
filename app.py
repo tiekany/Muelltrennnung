@@ -39,14 +39,13 @@ ASSET_DIR.mkdir(exist_ok=True)
 
 
 # ============================================================
-# 2. FARBEN UND DESIGN
+# 2. DESIGN UND FARBEN
 # ============================================================
 
 BACKGROUND = "#FFFBF1"
 RED = "#9B2421"
 LIGHT_RED = "#F5E9E3"
 GREEN = "#6F8F68"
-WHITE = "#FFFFFF"
 
 st.markdown(
     """
@@ -116,10 +115,12 @@ st.markdown(
         text-align: center;
     }
 
+    /* Alle Buttons: nicht ausgefüllt */
+
     .stButton > button {
-        background-color: #9B2421;
-        color: white;
-        border: 2px solid #9B2421;
+        background-color: transparent !important;
+        color: #9B2421 !important;
+        border: 2px solid #9B2421 !important;
         border-radius: 0;
         padding: 0.65rem 1.5rem;
         font-family: 'Patrick Hand', cursive;
@@ -129,9 +130,9 @@ st.markdown(
     }
 
     .stButton > button:hover {
-        background-color: #F5E9E3;
-        color: #9B2421;
-        border: 2px solid #9B2421;
+        background-color: #F5E9E3 !important;
+        color: #9B2421 !important;
+        border: 2px solid #9B2421 !important;
     }
 
     .stTextInput input,
@@ -194,12 +195,6 @@ st.markdown(
         border-left: 4px solid #6F8F68;
     }
 
-    .footer-logo {
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-    }
-
     .small-note {
         font-size: 0.85rem;
         opacity: 0.8;
@@ -223,9 +218,6 @@ if "selected_id" not in st.session_state:
 
 if "history" not in st.session_state:
     st.session_state.history = None
-
-if "search_query" not in st.session_state:
-    st.session_state.search_query = ""
 
 
 # ============================================================
@@ -506,9 +498,9 @@ def show_footer():
             )
 
             # Logo weiter nach links verschieben.
-            left, right = st.columns([4, 3])
+            left, middle, right = st.columns([3, 2, 3])
 
-            with right:
+            with middle:
                 st.image(
                     logo,
                     width=180
@@ -1052,5 +1044,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 
