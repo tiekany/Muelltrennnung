@@ -27,7 +27,7 @@ ASSET_DIR = BASE_DIR / "assets"
 IMAGE_DIR = BASE_DIR / "history_images"
 
 MODEL_PATH = MODEL_DIR / "keras_model.h5"
-LABELS_PATH = MODEL_DIR / "labels.txt"
+LABELS_PATH = BASE_DIR / "labels.txt"
 LOGO_PATH = ASSET_DIR / "tu_es_logo.jpeg"
 BIN_IMAGE_PATH = ASSET_DIR / "muelltonne.jpeg"
 
@@ -62,15 +62,7 @@ st.markdown(
         background-color: #FFFBF1;
     }
 
-    #MainMenu {
-        visibility: hidden;
-    }
-
-    footer {
-        visibility: hidden;
-    }
-
-    header {
+    #MainMenu, footer, header {
         visibility: hidden;
     }
 
@@ -108,14 +100,7 @@ st.markdown(
         margin-bottom: 1rem;
     }
 
-    .sub-title {
-        font-family: 'Patrick Hand', cursive;
-        color: #9B2421;
-        font-size: 1.5rem;
-        text-align: center;
-    }
-
-    /* Buttons: heller Hintergrund, roter Rand */
+    /* Buttons: transparenter Hintergrund und roter Rand */
 
     .stButton > button {
         background-color: transparent !important;
@@ -195,11 +180,12 @@ st.markdown(
         border-left: 4px solid #6F8F68;
     }
 
-    .small-note {
-        font-size: 0.85rem;
-        opacity: 0.8;
+    .delete-warning {
+        background-color: #F5E9E3;
+        padding: 0.8rem;
+        border-left: 4px solid #9B2421;
+        margin: 0.5rem 0;
     }
-
     </style>
     """,
     unsafe_allow_html=True
@@ -218,6 +204,9 @@ if "selected_id" not in st.session_state:
 
 if "history" not in st.session_state:
     st.session_state.history = None
+
+if "pending_delete_id" not in st.session_state:
+    st.session_state.pending_delete_id = None
 
 
 # ============================================================
@@ -303,7 +292,96 @@ def get_history():
 
 
 # ============================================================
-# 6. ENTSORGUNGSHINWEISE
+# 6. ERKENNUNGEN LÖSCHEN
+# ============================================================
+
+def delete_recognition(entry_id):
+    """Entfernt einen Verlaufseintrag und das dazugehörige Bild."""
+
+    history = get_history()
+    updated_history = []
+    deleted_entry = None
+
+    for entry in history:
+        if entry.get("id") == entry_id:
+            deleted_entry = entry
+        else:
+            updated_history.append(entry)
+
+    if deleted_entry is None:
+        return False
+
+    # Zugehörige Bilddatei löschen
+    filename = deleted_entry.get("image")
+
+    if filename:
+        image_path = IMAGE_DIR / Path(filename).name
+
+        try:
+            if image_path.exists():
+                image_path.unlink()
+        except OSError:
+            st.warning(
+                "Der Verlaufseintrag wurde gelöscht, "
+                "aber die Bilddatei konnte nicht entfernt werden."
+            )
+
+    # Aktualisierten Verlauf speichern
+    save_history(updated_history)
+    st.session_state.history = updated_history
+
+    if st.session_state.selected_id == entry_id:
+        st.session_state.selected_id = None
+
+    st.session_state.pending_delete_id = None
+
+    return True
+
+
+def show_delete_option(entry_id, key_prefix):
+    """Zeigt eine Löschschaltfläche mit Sicherheitsabfrage."""
+
+    if st.session_state.pending_delete_id == entry_id:
+        st.markdown(
+            '<div class="delete-warning">'
+            'Möchtest du diese Erkennung wirklich löschen?'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+        confirm_col, cancel_col = st.columns(2)
+
+        with confirm_col:
+            if st.button(
+                "JA, LÖSCHEN",
+                key=f"{key_prefix}_confirm_{entry_id}",
+                use_container_width=True
+            ):
+                if delete_recognition(entry_id):
+                    st.success("Die Erkennung wurde gelöscht.")
+                st.rerun()
+
+        with cancel_col:
+            if st.button(
+                "ABBRECHEN",
+                key=f"{key_prefix}_cancel_{entry_id}",
+                use_container_width=True
+            ):
+                st.session_state.pending_delete_id = None
+                st.rerun()
+
+    else:
+        if st.button(
+            "LÖSCHEN",
+            key=f"{key_prefix}_delete_{entry_id}",
+            use_container_width=True
+        ):
+            st.session_state.pending_delete_id = entry_id
+            st.rerun()
+
+
+# ============================================================
+# 7. ENTSORGUNGSHINWEISE
 # ============================================================
 
 DISPOSAL_HINTS = {
@@ -347,7 +425,7 @@ def get_disposal_hint(category):
 
 
 # ============================================================
-# 7. BILDER VORBEREITEN UND ERKENNEN
+# 8. BILDER VORBEREITEN UND ERKENNEN
 # ============================================================
 
 def prepare_image(image):
@@ -389,7 +467,7 @@ def predict_image(image):
 
 
 # ============================================================
-# 8. ERKENNUNG IM VERLAUF SPEICHERN
+# 9. ERKENNUNG IM VERLAUF SPEICHERN
 # ============================================================
 
 def save_recognition(image, category, confidence):
@@ -429,7 +507,7 @@ def save_recognition(image, category, confidence):
 
 
 def get_image_path(filename):
-    return IMAGE_DIR / filename
+    return IMAGE_DIR / Path(filename).name
 
 
 def get_entry_by_id(entry_id):
@@ -443,7 +521,7 @@ def get_entry_by_id(entry_id):
 
 
 # ============================================================
-# 9. NAVIGATION
+# 10. NAVIGATION
 # ============================================================
 
 def go_to(page):
@@ -458,7 +536,7 @@ def open_detail(entry_id):
 
 
 # ============================================================
-# 10. KOPFBEREICH
+# 11. KOPFBEREICH
 # ============================================================
 
 def show_header():
@@ -469,7 +547,7 @@ def show_header():
 
 
 # ============================================================
-# 11. FOOTER MIT LOGO
+# 12. FOOTER MIT LOGO
 # ============================================================
 
 def show_footer():
@@ -497,7 +575,7 @@ def show_footer():
                 )
             )
 
-            # Logo an die weiter links markierte Position setzen.
+            # Logo weiter links positionieren
             left, middle, right = st.columns([3, 2, 3])
 
             with middle:
@@ -519,12 +597,11 @@ def show_footer():
 
 
 # ============================================================
-# 12. STARTSEITE
+# 13. STARTSEITE
 # ============================================================
 
 def show_home():
     show_header()
-
     st.write("")
 
     if BIN_IMAGE_PATH.exists():
@@ -594,11 +671,16 @@ def show_home():
                 )
 
                 if st.button(
-                    "Details ansehen",
+                    "DETAILS ANSEHEN",
                     key=f"home_detail_{entry['id']}",
                     use_container_width=True
                 ):
                     open_detail(entry["id"])
+
+                show_delete_option(
+                    entry["id"],
+                    "home"
+                )
 
         st.write("")
 
@@ -612,7 +694,7 @@ def show_home():
 
 
 # ============================================================
-# 13. FOTO-UPLOAD UND KAMERA
+# 14. FOTO-UPLOAD UND KAMERA
 # ============================================================
 
 def show_upload():
@@ -733,7 +815,7 @@ def show_upload():
                     unsafe_allow_html=True
                 )
 
-                # Ergebnisse werden angezeigt, ohne Detail-Button.
+                # Ergebnisse ohne Detail-Button anzeigen
                 for result in results:
                     st.markdown(
                         f"""
@@ -748,9 +830,11 @@ def show_upload():
                         unsafe_allow_html=True
                     )
 
+                # KORREKTUR:
+                # use_container_width statt use_column_width
                 if st.button(
                     "ZUR STARTSEITE",
-                    use_column_width=True
+                    use_container_width=True
                 ):
                     go_to("home")
 
@@ -764,7 +848,7 @@ def show_upload():
 
 
 # ============================================================
-# 14. SUCHSEITE / ERKENNUNGSVERLAUF
+# 15. SUCHSEITE / ERKENNUNGSVERLAUF
 # ============================================================
 
 def show_search():
@@ -856,11 +940,16 @@ def show_search():
                     ):
                         open_detail(entry["id"])
 
+                    show_delete_option(
+                        entry["id"],
+                        "search"
+                    )
+
     show_footer()
 
 
 # ============================================================
-# 15. DETAILSEITE
+# 16. DETAILSEITE
 # ============================================================
 
 def show_detail():
@@ -997,6 +1086,11 @@ def show_detail():
 
     st.write("")
 
+    show_delete_option(
+        entry["id"],
+        "detail"
+    )
+
     if st.button(
         "WEITERE BILDER ERKENNEN",
         use_container_width=True
@@ -1013,7 +1107,7 @@ def show_detail():
 
 
 # ============================================================
-# 16. APP STARTEN
+# 17. APP STARTEN
 # ============================================================
 
 def main():
@@ -1038,3 +1132,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
