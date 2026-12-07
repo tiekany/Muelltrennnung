@@ -26,7 +26,22 @@ MODEL_DIR = BASE_DIR / "model"
 ASSET_DIR = BASE_DIR / "assets"
 IMAGE_DIR = BASE_DIR / "history_images"
 
-MODEL_PATH = MODEL_DIR / "keras_model.h5"
+MODEL_DIR.mkdir(exist_ok=True)
+ASSET_DIR.mkdir(exist_ok=True)
+IMAGE_DIR.mkdir(exist_ok=True)
+
+# Die App erkennt beide möglichen Modell-Dateinamen.
+MODEL_CANDIDATES = [
+    MODEL_DIR / "keras_model.h5",
+    MODEL_DIR / "keras_model(3).h5",
+    BASE_DIR / "keras_model.h5",
+    BASE_DIR / "keras_model(3).h5"
+]
+
+MODEL_PATH = next(
+    (path for path in MODEL_CANDIDATES if path.exists()),
+    MODEL_DIR / "keras_model.h5"
+)
 
 LABELS_PATHS = [
     BASE_DIR / "labels.txt",
@@ -38,9 +53,8 @@ LOGO_PATH = ASSET_DIR / "tu_es_logo.jpeg"
 BIN_IMAGE_PATH = ASSET_DIR / "muelltonne.jpeg"
 HISTORY_FILE = BASE_DIR / "history.json"
 
-IMAGE_DIR.mkdir(exist_ok=True)
-MODEL_DIR.mkdir(exist_ok=True)
-ASSET_DIR.mkdir(exist_ok=True)
+IMAGE_SIZE = (224, 224)
+EXPECTED_CLASSES = 5
 
 
 # ============================================================
@@ -199,38 +213,66 @@ st.markdown(
 # 3. SESSION STATE
 # ============================================================
 
-if "page" not in st.session_state:
-    st.session_state.page = "home"
+DEFAULT_STATE = {
+    "page": "home",
+    "selected_id": None,
+    "history": None,
+    "pending_delete_id": None,
+    "upload_results": None
+}
 
-if "selected_id" not in st.session_state:
-    st.session_state.selected_id = None
-
-if "history" not in st.session_state:
-    st.session_state.history = None
-
-if "pending_delete_id" not in st.session_state:
-    st.session_state.pending_delete_id = None
-
-# Speichert die Ergebnisse über Streamlit-Neuladungen hinweg
-if "upload_results" not in st.session_state:
-    st.session_state.upload_results = None
+for key, value in DEFAULT_STATE.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # ============================================================
-# 4. MODELL LADEN
+# 4. MODELL-KOMPATIBILITÄT
 # ============================================================
+
+class CompatibleDepthwiseConv2D(tf.keras.layers.DepthwiseConv2D):
+    """
+    Kompatibilitätsklasse für DepthwiseConv2D-Layer,
+    deren gespeicherte Konfiguration zusätzlich 'groups'
+    enthält.
+
+    Das hochgeladene Modell verwendet groups=1.
+    """
+
+    def __init__(self, *args, groups=1, **kwargs):
+        if groups != 1:
+            raise ValueError(
+                "Dieses Modell benötigt groups=1 bei "
+                "DepthwiseConv2D."
+            )
+
+        super().__init__(*args, **kwargs)
+
 
 @st.cache_resource
 def load_model():
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Das Modell wurde nicht gefunden: {MODEL_PATH}"
+        searched = "\n".join(
+            str(path) for path in MODEL_CANDIDATES
         )
 
-    return tf.keras.models.load_model(
+        raise FileNotFoundError(
+            "Die Modelldatei wurde nicht gefunden.\n"
+            "Gesuchte Speicherorte:\n" + searched
+        )
+
+    custom_objects = {
+        "DepthwiseConv2D": CompatibleDepthwiseConv2D,
+        "CompatibleDepthwiseConv2D": CompatibleDepthwiseConv2D
+    }
+
+    model = tf.keras.models.load_model(
         MODEL_PATH,
-        compile=False
+        compile=False,
+        custom_objects=custom_objects
     )
+
+    return model
 
 
 # ============================================================
@@ -238,22 +280,22 @@ def load_model():
 # ============================================================
 
 def load_labels():
-    labels_path = None
-
-    for path in LABELS_PATHS:
-        if path.exists() and path.is_file():
-            labels_path = path
-            break
+    labels_path = next(
+        (
+            path for path in LABELS_PATHS
+            if path.exists() and path.is_file()
+        ),
+        None
+    )
 
     if labels_path is None:
-        searched_locations = "\n".join(
+        searched = "\n".join(
             str(path) for path in LABELS_PATHS
         )
 
         raise FileNotFoundError(
             "Die Datei labels.txt wurde nicht gefunden.\n"
-            "Durchsuchte Speicherorte:\n"
-            + searched_locations
+            "Gesuchte Speicherorte:\n" + searched
         )
 
     labels = []
@@ -271,6 +313,9 @@ def load_labels():
 
             parts = line.split(maxsplit=1)
 
+            # Teachable-Machine-Format:
+            # 0 Plastik
+            # 1 Papier
             if len(parts) == 2 and parts[0].isdigit():
                 labels.append(parts[1].strip())
             else:
@@ -278,14 +323,20 @@ def load_labels():
 
     if not labels:
         raise ValueError(
-            f"Die Datei {labels_path} enthält keine gültigen Labels."
+            "Die Datei labels.txt enthält keine gültigen Labels."
+        )
+
+    if len(labels) != EXPECTED_CLASSES:
+        raise ValueError(
+            f"Das Modell erwartet {EXPECTED_CLASSES} Klassen. "
+            f"In labels.txt wurden aber {len(labels)} Labels gefunden."
         )
 
     return labels
 
 
 # ============================================================
-# 6. VERLAUF SPEICHERN UND LADEN
+# 6. VERLAUF LADEN UND SPEICHERN
 # ============================================================
 
 def load_history():
@@ -300,10 +351,7 @@ def load_history():
         ) as file:
             data = json.load(file)
 
-        if isinstance(data, list):
-            return data
-
-        return []
+        return data if isinstance(data, list) else []
 
     except (json.JSONDecodeError, OSError):
         return []
@@ -330,6 +378,18 @@ def get_history():
     return st.session_state.history
 
 
+def get_entry_by_id(entry_id):
+    for entry in get_history():
+        if entry.get("id") == entry_id:
+            return entry
+
+    return None
+
+
+def get_image_path(filename):
+    return IMAGE_DIR / Path(filename).name
+
+
 # ============================================================
 # 7. ERKENNUNGEN LÖSCHEN
 # ============================================================
@@ -352,7 +412,7 @@ def delete_recognition(entry_id):
     filename = deleted_entry.get("image")
 
     if filename:
-        image_path = IMAGE_DIR / Path(filename).name
+        image_path = get_image_path(filename)
 
         try:
             if image_path.exists():
@@ -389,18 +449,17 @@ def show_delete_option(entry_id, key_prefix):
         with confirm_col:
             if st.button(
                 "JA, LÖSCHEN",
-                key=f"{key_prefix}_confirm_{entry_id}",
-                use_container_width=True
+                key=f"{key_prefix}_confirm_{entry_id}"
             ):
                 if delete_recognition(entry_id):
                     st.success("Die Erkennung wurde gelöscht.")
+
                 st.rerun()
 
         with cancel_col:
             if st.button(
                 "ABBRECHEN",
-                key=f"{key_prefix}_cancel_{entry_id}",
-                use_container_width=True
+                key=f"{key_prefix}_cancel_{entry_id}"
             ):
                 st.session_state.pending_delete_id = None
                 st.rerun()
@@ -408,8 +467,7 @@ def show_delete_option(entry_id, key_prefix):
     else:
         if st.button(
             "LÖSCHEN",
-            key=f"{key_prefix}_delete_{entry_id}",
-            use_container_width=True
+            key=f"{key_prefix}_delete_{entry_id}"
         ):
             st.session_state.pending_delete_id = entry_id
             st.rerun()
@@ -421,9 +479,9 @@ def show_delete_option(entry_id, key_prefix):
 
 DISPOSAL_HINTS = {
     "Plastikmüll": (
-        "Verpackungen aus Kunststoff gehören in der Regel in die "
-        "Gelbe Tonne oder den Gelben Sack. Verpackungen sollten "
-        "möglichst restentleert sein."
+        "Verpackungen aus Kunststoff gehören in der Regel "
+        "in die Gelbe Tonne oder den Gelben Sack. Verpackungen "
+        "sollten möglichst restentleert sein."
     ),
 
     "Papiermüll": (
@@ -444,10 +502,10 @@ DISPOSAL_HINTS = {
     ),
 
     "Dosen+Glas": (
-        "Leere Glasverpackungen gehören nach Farben sortiert in "
-        "den Altglascontainer. Getränkedosen und andere "
-        "Verpackungsmetalle gehören in die Gelbe Tonne oder "
-        "den Gelben Sack."
+        "Leere Glasverpackungen gehören nach Farben sortiert "
+        "in den Altglascontainer. Getränkedosen und andere "
+        "Verpackungsmetalle gehören in die Gelbe Tonne "
+        "oder den Gelben Sack."
     )
 }
 
@@ -464,8 +522,19 @@ def get_disposal_hint(category):
 # ============================================================
 
 def prepare_image(image):
+    """
+    Das Modell erwartet:
+    - RGB
+    - 224 x 224 Pixel
+    - Float32
+    - Wertebereich -1 bis +1
+    """
+
     image = image.convert("RGB")
-    image = image.resize((224, 224))
+    image = image.resize(
+        IMAGE_SIZE,
+        Image.Resampling.LANCZOS
+    )
 
     image_array = np.asarray(
         image,
@@ -493,17 +562,17 @@ def predict_image(image):
         verbose=0
     )
 
-    prediction = prediction[0]
+    prediction = np.asarray(prediction)[0]
+
+    if len(prediction) != len(labels):
+        raise ValueError(
+            "Die Anzahl der Modell-Ausgabeklassen stimmt "
+            "nicht mit der Anzahl der Labels überein. "
+            f"Modell: {len(prediction)}, Labels: {len(labels)}."
+        )
 
     predicted_index = int(np.argmax(prediction))
     confidence = float(prediction[predicted_index])
-
-    if predicted_index >= len(labels):
-        raise ValueError(
-            "Die Anzahl der Modellklassen stimmt nicht mit "
-            "der Anzahl der Labels überein. "
-            f"Modell: {len(prediction)}, Labels: {len(labels)}."
-        )
 
     category = labels[predicted_index]
 
@@ -547,18 +616,6 @@ def save_recognition(image, category, confidence):
     st.session_state.history = history
 
     return recognition_id
-
-
-def get_image_path(filename):
-    return IMAGE_DIR / Path(filename).name
-
-
-def get_entry_by_id(entry_id):
-    for entry in get_history():
-        if entry.get("id") == entry_id:
-            return entry
-
-    return None
 
 
 # ============================================================
@@ -650,7 +707,7 @@ def show_home():
 
             st.image(
                 bin_image,
-                use_column_width=True
+                use_container_width=True
             )
     else:
         st.warning(
@@ -669,7 +726,6 @@ def show_home():
             "FOTO HOCHLADEN",
             use_container_width=True
         ):
-            # Alte Ergebnisse beim Start eines neuen Uploads zurücksetzen
             st.session_state.upload_results = None
             go_to("upload")
 
@@ -696,7 +752,7 @@ def show_home():
                 if image_path.exists():
                     st.image(
                         str(image_path),
-                        use_column_width=True
+                        use_container_width=True
                     )
 
                 st.markdown(
@@ -782,6 +838,7 @@ def show_upload():
             images_to_process.append(
                 ("Kamerafoto", camera_pil)
             )
+
         except Exception:
             st.error(
                 "Das Kamerafoto konnte nicht geöffnet werden."
@@ -797,6 +854,7 @@ def show_upload():
                 images_to_process.append(
                     (uploaded_file.name, pil_image)
                 )
+
             except Exception:
                 st.warning(
                     f"Die Datei {uploaded_file.name} konnte "
@@ -818,7 +876,7 @@ def show_upload():
                 st.image(
                     image,
                     caption=filename,
-                    use_column_width=True
+                    use_container_width=True
                 )
 
         st.write("")
@@ -857,9 +915,6 @@ def show_upload():
                             (index + 1) / total
                         )
 
-                # WICHTIG:
-                # Ergebnisse dauerhaft im Session State speichern.
-                # Dadurch bleiben sie nach einem Streamlit-Rerun sichtbar.
                 st.session_state.upload_results = results
 
                 st.success(
@@ -875,11 +930,8 @@ def show_upload():
                 )
                 st.exception(error)
 
-    # ========================================================
-    # 16. ERGEBNISSE AUSSERHALB DES ERKENNUNGS-BUTTONS
-    # ========================================================
-    # Dieser Abschnitt wird auch nach einem Streamlit-Rerun
-    # angezeigt. Deshalb bleibt der Startseiten-Button anklickbar.
+    # Ergebnisse außerhalb des Buttons anzeigen,
+    # damit sie nach einem Streamlit-Rerun erhalten bleiben.
 
     results = st.session_state.upload_results
 
@@ -910,24 +962,19 @@ def show_upload():
             key="upload_results_home",
             use_container_width=True
         ):
-            # Navigation ausdrücklich auf home setzen
             st.session_state.page = "home"
-
-            # Ergebnisse zurücksetzen
             st.session_state.upload_results = None
 
-            # Upload-Felder zurücksetzen
             st.session_state.pop("camera_upload", None)
             st.session_state.pop("multiple_upload", None)
 
-            # Startseite neu anzeigen
             st.rerun()
 
     show_footer()
 
 
 # ============================================================
-# 17. SUCHSEITE / ERKENNUNGSVERLAUF
+# 16. SUCHSEITE / ERKENNUNGSVERLAUF
 # ============================================================
 
 def show_search():
@@ -1004,7 +1051,7 @@ def show_search():
                     if image_path.exists():
                         st.image(
                             str(image_path),
-                            use_column_width=True
+                            use_container_width=True
                         )
 
                     st.markdown(
@@ -1031,7 +1078,7 @@ def show_search():
 
 
 # ============================================================
-# 18. DETAILSEITE
+# 17. DETAILSEITE
 # ============================================================
 
 def show_detail():
@@ -1067,7 +1114,7 @@ def show_detail():
         with image_col_middle:
             st.image(
                 str(image_path),
-                use_column_width=True
+                use_container_width=True
             )
 
     st.markdown(
@@ -1197,7 +1244,7 @@ def show_detail():
 
 
 # ============================================================
-# 19. APP STARTEN
+# 18. APP STARTEN
 # ============================================================
 
 def main():
@@ -1222,4 +1269,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
