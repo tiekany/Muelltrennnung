@@ -1,9 +1,13 @@
 #Muelltrennung
+
 ***
+
 Dieses Programm soll (vor allem) Schüler dabei unterstützen ihren Müll richtig zu trennen. Dazu soll mit der vorliegenden 
 WebApp ein Objekt fotografiert oder hochgelden weden, welcher entsorgt werde soll. Anschließend erkennt die WebApp mit Hilfe
 des Models den Hauptbestandteil diese Gegenstandes und ordnet sie einer der folgenden Kategorien zu: Biomüll,Plastikmüll, 
 Restmüll, Papiermüll und Glas+Dosen, da diese die an der für die Nutzung vorgesehenen Schule den Trennmöglichkeiten entspricht.
+
+***
 
 Bedienung:
 Schritt 1: WebApp öffnen
